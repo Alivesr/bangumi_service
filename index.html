@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Bangumi OAuth Demo</title>
+  </head>
+  <body>
+    <button id="loginBtn">登录 Bangumi</button>
+    <script>
+      const CLIENT_ID = "bgm443768a588ea35fa5";
+      const REDIRECT_URI = "http://localhost:3000/callback";
+      const STATE = "xyz";
+
+      document.getElementById("loginBtn").onclick = () => {
+        const authUrl = `https://bgm.tv/oauth/authorize?client_id=${CLIENT_ID}&response_type=code&redirect_uri=${encodeURIComponent(
+          REDIRECT_URI
+        )}&state=${STATE}`;
+        window.location.href = authUrl;
+      };
+
+      // 获取 access_token
+      const urlParams = new URLSearchParams(window.location.search);
+      const token = urlParams.get("access_token");
+      if (token) {
+        console.log("前端拿到 access_token:", token);
+
+        // 例：调用 API
+        fetch("https://api.bgm.tv/v0/me", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        })
+          .then((res) => res.json())
+          .then((data) => console.log(data));
+      }
+    </script>
+  </body>
+</html>
