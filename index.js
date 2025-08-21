@@ -1,28 +1,36 @@
+import "dotenv/config";
 import express from "express";
 import axios from "axios";
 import cors from "cors";
 import session from "express-session";
 
 const app = express();
+
+// CORS 设置，部署后改成你的前端域名（例如 https://your-frontend.vercel.app）
 app.use(
   cors({
-    origin: "http://localhost:5174",
+    origin: process.env.FRONTEND_URL || "http://localhost:5174",
     credentials: true,
   })
 );
 
+// Session 设置
 app.use(
   session({
-    secret: "bgm_secret",
+    secret: process.env.SESSION_SECRET || "bgm_secret",
     resave: false,
     saveUninitialized: true,
-    cookie: { secure: false }, // 开发环境可 false，生产用 true
+    cookie: {
+      secure: process.env.NODE_ENV === "production", // 生产用 https + true
+      sameSite: "lax",
+    },
   })
 );
 
-const CLIENT_ID = "bgm443768a588ea35fa5";
-const CLIENT_SECRET = "4fe5df480adf172d4530c6c053f3d86b";
-const REDIRECT_URI = "http://localhost:3000/callback";
+// 从环境变量读取
+const CLIENT_ID = process.env.CLIENT_ID;
+const CLIENT_SECRET = process.env.CLIENT_SECRET;
+const REDIRECT_URI = process.env.REDIRECT_URI;
 
 app.get("/callback", async (req, res) => {
   const { code } = req.query;
@@ -43,13 +51,14 @@ app.get("/callback", async (req, res) => {
       { headers: { "Content-Type": "application/x-www-form-urlencoded" } }
     );
 
-    const { access_token, refresh_token, user_id } = tokenRes.data;
+    const { access_token, user_id } = tokenRes.data;
+
     // 保存到 session
     req.session.token = access_token;
     req.session.user_id = user_id;
 
-    // 重定向前端，不带 token
-    res.redirect("http://localhost:5174/callback-success");
+    // 回调后重定向前端
+    res.redirect(`${process.env.FRONTEND_URL}/callback-success`);
   } catch (err) {
     console.error(err.response?.data || err.message);
     res.status(500).send("Token 获取失败");
@@ -62,6 +71,7 @@ app.get("/getToken", (req, res) => {
   res.json({ access_token: req.session.token, user_id: req.session.user_id });
 });
 
-app.listen(3000, () => {
-  console.log("后端服务已启动: http://localhost:3000");
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`后端服务已启动: http://localhost:${PORT}`);
 });
